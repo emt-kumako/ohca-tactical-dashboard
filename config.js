@@ -47,7 +47,7 @@
     debounceMs: 1000,        // 同一按鈕防連按
     undoMs: 5000,            // 復原提示停留時間
     endHoldMs: 2000,         // 長按結束
-    expireMs: 6 * 3600000,   // 最後一筆紀錄後多久自動清除
+    expireMs: 3 * 3600000,   // 最後一筆紀錄後多久自動清除
   };
   if (typeof module !== 'undefined') module.exports = config; else root.OHCA_CONFIG = config;
 })(this);

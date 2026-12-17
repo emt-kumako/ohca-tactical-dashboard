@@ -1,5 +1,5 @@
 /* 離線使用。任何檔案有修改時，請把 VERSION 加 1。 */
-const VERSION = 8;
+const VERSION = 9;
 const PREFIX = 'ohca-tactical-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'config.js', 'core.js', 'app.js', 'manifest.webmanifest',
   'assets/logo.png', 'assets/title.png', 'assets/app-180.png', 'assets/app-192.png', 'assets/app-512.png', 'assets/favicon-48.png'];
