@@ -7,8 +7,8 @@
 
     const newCase = () => ({ events: [], nextId: 1, q: null, muted: false, alerted: [] });
     const ofKey = (s, key) => s.events.filter(e => e.key === key);
-    // 共用倒數的藥物：任一種給藥都會重新起算
-    const isTimed = key => { const i = itemOf(key); return i?.kind === 'drug' && i.timed !== false; };
+    // 會啟動並重新起算給藥倒數的藥物
+    const isTimed = key => { const i = itemOf(key); return i?.kind === 'drug' && i.timed === true; };
     const timedDoses = s => s.events.filter(e => isTimed(e.key));
     const qOf = s => s.q ?? config.drugTimer.default;
     const last = list => list[list.length - 1];
@@ -28,7 +28,7 @@
       return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
     };
 
-    // 某筆紀錄可選的步驟。整個案件的第一支藥會多一步 Q。
+    // 某筆紀錄可選的步驟。第一筆會啟動倒數的藥物多一步 Q。
     function stepsFor(s, ev) {
       const item = itemOf(ev.key);
       if (item.steps) return item.steps;
@@ -92,7 +92,7 @@
     }
     const level = (tm, now) => !tm ? null : now >= tm.due ? 'due' : tm.warn && now >= tm.warn ? 'warn' : null;
 
-    // 藥物自己的倒數，不受共用倒數、ROSC、Re-arrest 影響。stage 為已到的提示次序，時間到回傳 null。
+    // 藥物自己的倒數，不受給藥倒數、ROSC、Re-arrest 影響。stage 為已到的提示次序，時間到回傳 null。
     function countdown(s, item, now) {
       const dose = item.countdown && last(ofKey(s, item.key));
       const left = dose && dose.t + item.countdown.minutes * MIN - now;
@@ -157,9 +157,9 @@
           row('rhythm', item.abbr, list, e => dash(e.data.rhythm), { level: level(tm.rhythm, now) });
           row('shock', '電擊', list.filter(e => e.data.shock === true), e => hhmm(e.t));
           const t = tm.drug;
-          rows.push({ key: 'drug', label: '下一劑', count: 0, ago: '', level: level(t, now),
+          rows.push({ key: 'drug', label: 'Epi 倒數', count: 0, ago: '', level: level(t, now),
             detail: t ? (now >= t.due ? '已到時' : mmss(t.due - now)) + ` (Q${qOf(s)})`
-              : !timedDoses(s).length ? '–' : status(s) === 'rosc' ? 'ROSC 停止計時' : '待重新給藥' });
+              : !timedDoses(s).length ? '–' : status(s) === 'rosc' ? 'ROSC 停止計時' : '待重新給 Epi' });
         } else if (item.kind === 'airway') {
           row(item.key, item.abbr, list, e => `${dash(e.data.size)} / Fix ${dash(e.data.fix)}`);
         } else {

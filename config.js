@@ -7,7 +7,7 @@
  *   abbr  彙整表、時間軸的縮寫
  *   doses 依第 1、2、3… 次的預設劑量；everyDose 則是每次都相同
  *   show  true 顯示、false 隱藏
- *   所有藥物共用一個倒數，每次給藥都重新起算；加上 timed: false 則該藥不影響倒數
+ *   timed: true 的藥才會啟動並重新起算給藥倒數（目前只有 Epi）；其他藥只記錄
  *   countdown 該藥自己的倒數：minutes 總長，warnMinutes 剩幾分鐘時提示；時間到即移除警示
  */
 (function (root) {
@@ -24,7 +24,7 @@
         ],
       },
       {
-        key: 'epi', kind: 'drug', name: 'Epinephrine', abbr: 'Epi', show: true, everyDose: '1mg',
+        key: 'epi', kind: 'drug', name: 'Epinephrine', abbr: 'Epi', show: true, everyDose: '1mg', timed: true,
       },
       {
         key: 'endo', kind: 'airway', name: 'Endo', abbr: 'Endo', show: true,
@@ -35,13 +35,13 @@
       },
       { key: 'amio', kind: 'drug', name: 'Amiodarone', abbr: 'Amio', show: true, doses: ['300mg', '150mg'] },
       { key: 'txa', kind: 'drug', name: 'Tranexamic Acid', abbr: 'TXA', show: true, doses: ['1g'],
-        timed: false, countdown: { minutes: 10, warnMinutes: [3, 1] } },
+        countdown: { minutes: 10, warnMinutes: [3, 1] } },
       // 預留，不顯示
       { key: 'ivio', kind: 'simple', name: 'IV/IO 建立', abbr: 'IV/IO', show: false },
       { key: 'rosc', kind: 'status', name: 'ROSC', abbr: 'ROSC', show: true },
       { key: 'rearrest', kind: 'status', name: 'Re-arrest (OHCA)', abbr: 'Re-arrest (OHCA)', show: true },
     ],
-    // 藥物共用倒數：第一支藥時選擇間隔（分鐘）
+    // 給藥倒數：第一次給 timed 藥物時選擇間隔（分鐘）
     drugTimer: { title: '給藥間隔', options: [3, 4, 5], default: 3, warnSeconds: 30 },
     rhythmMinutes: 2,        // 心律分析提醒
     debounceMs: 1000,        // 同一按鈕防連按
