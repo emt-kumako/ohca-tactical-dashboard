@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OHCA 戰術儀表板</title>
+<meta name="theme-color" content="#2b3642">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OHCA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="header">
+  <div class="title-row">
+    <h1><img src="assets/title.png" width="970" height="120" alt="OHCA 戰術儀表板"></h1>
+    <button id="mute" type="button"></button>
+  </div>
+  <div class="clock"><span>現在時間</span><time id="clock"></time></div>
+</header>
+<main>
+  <section id="controls" aria-label="處置按鈕">
+    <div id="buttons"></div>
+    <div id="notice"><span id="notice-text" role="status"></span><button id="undo" type="button" hidden>復原</button></div>
+  </section>
+  <section id="records">
+    <h2>彙整表</h2>
+    <table id="summary"><tbody></tbody></table>
+    <h2>完整時間軸</h2>
+    <ol id="timeline"></ol>
+    <p id="empty">尚無紀錄。按任一按鈕即開始記錄。</p>
+    <div class="actions">
+      <button id="copy" type="button">複製文字</button>
+      <button id="end" type="button"><i></i><span>長按結束案件</span></button>
+    </div>
+    <img class="logo" src="assets/logo.png" width="480" height="128" alt="打火 ZXB">
+  </section>
+</main>
+<div id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title" tabindex="-1"></h2>
+    <div id="sheet-body"></div>
+    <div id="sheet-foot"></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
