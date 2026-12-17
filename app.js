@@ -1,7 +1,7 @@
 /* 畫面層：顯示核心輸出，處理觸控、視窗、聲音與螢幕常亮。 */
 (function () {
   const cfg = window.OHCA_CONFIG, core = createCore(cfg);
-  const KEY = 'ohca-tactical-case';
+  const KEY = 'ohca-tactical-case', UPDATED = 'ohca-tactical-updated';
   const $ = id => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const store = {
@@ -282,7 +282,35 @@
   document.addEventListener('click', () => { unlockAudio(); keepAwake(); }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); tick(); } });
 
-  if (state.events.length) askResume();
+  // 剛按下更新而重新載入：直接接續，不詢問
+  let justUpdated = false;
+  try { justUpdated = sessionStorage.getItem(UPDATED) === '1'; sessionStorage.removeItem(UPDATED); } catch {}
+  if (state.events.length && !justUpdated) askResume();
   render(); tick(); setInterval(tick, 1000); keepAwake();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (justUpdated) notice(`已更新為 v${cfg.version}` + (state.events.length ? '，點一下畫面啟用聲音' : ''), null, 8000);
+
+  /* ---------- 版本與更新 ----------
+     新版在背景下載完成後會接手離線層；它的版本與本頁不同，就顯示更新鈕。
+     不會自動重新載入；不按的話，下次開啟即為新版。 */
+  $('version').textContent = '版本 v' + cfg.version;
+  $('update').onclick = () => {
+    // 還沒選擇接續或新案件時不做記號，更新後會再問一次
+    if (!resumeAgo) try { sessionStorage.setItem(UPDATED, '1'); } catch {}
+    location.reload();
+  };
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const sw = navigator.serviceWorker;
+    const askVersion = () => sw.controller?.postMessage('version');
+    sw.addEventListener('message', e => { if (e.data?.version) $('update').hidden = e.data.version === cfg.version; });
+    sw.addEventListener('controllerchange', askVersion);
+    sw.startMessages?.();
+    askVersion();
+    let checkedAt = Date.now();
+    sw.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => {
+      // 主畫面 App 常從背景返回而不重新載入，所以返回時也檢查，最多每 10 分鐘一次
+      if (document.hidden || Date.now() - checkedAt < 600000) return;
+      checkedAt = Date.now();
+      reg.update().catch(() => {});
+    })).catch(() => {});
+  }
 })();

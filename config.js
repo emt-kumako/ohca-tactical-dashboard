@@ -1,6 +1,6 @@
 /*
  * 設定清單：增加藥物、調整劑量或提醒時間，只需要改這個檔案。
- * 改完請同時把 sw.js 的 VERSION 加 1，手機才會更新。
+ * 任何檔案有修改時，請把這裡的 version 和 sw.js 的 VERSION 一起加 1，手機才會更新（兩者必須相同，測試會檢查）。
  *
  * 增加藥物：在 items 複製一行 kind: 'drug' 修改即可。
  *   name  按鈕上的學名全名
@@ -12,6 +12,7 @@
  */
 (function (root) {
   const config = {
+    version: 13,
     items: [
       {
         key: 'rhythm', kind: 'rhythm', name: '心律分析', abbr: '心律', show: true, wide: true,

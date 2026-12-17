@@ -34,6 +34,12 @@ h1 img { width: 100%; max-width: 300px; height: auto; }
 [data-theme="light"] #theme svg { transform: rotate(180deg); }
 .clock time { color: var(--text); font-size: 30px; font-weight: 700; line-height: 1.15; }
 
+/* 新版提示放在標題列，暫時取代「現在時間」字樣，不影響下方版面 */
+#update { flex: none; height: 36px; margin-right: auto; padding: 0 10px; background: var(--warn); color: #111; font-size: 14px; font-weight: 700; white-space: nowrap; }
+#update:not([hidden]) + span { display: none; }
+.clock:has(#update:not([hidden])) #theme { margin-right: 0; }
+#version { margin: 4px 0 0; text-align: center; font-size: 12px; line-height: 1.2; color: var(--dim); }
+
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #controls { flex: none; padding: 10px 14px 0; }
 #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 14px; }
@@ -98,6 +104,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 @media (max-height: 740px) { #summary th, #summary td { padding-block: 2px; } }
 @media (max-width: 380px) { #buttons button:not(.wide) { font-size: 17px; } }
+@media (max-width: 350px) { #update { padding: 0 6px; font-size: 13px; } .clock { gap: 6px; } }
 @media (max-width: 370px) { #buttons button:not(.wide) { font-size: 16px; } }
 @media (min-width: 700px) and (orientation: landscape) {
   main { flex-direction: row; }
@@ -111,6 +118,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* 白底高對比：文字與底色對比至少 7:1 */
 :root[data-theme="light"] { color-scheme: light; --bg:#fff; --head:#fff; --line:#6b6b6b; --text:#000; --dim:#222; --warn:#ffd000; --due:#b00000; }
 [data-theme="light"] header { border-bottom: 2px solid #000; }
+[data-theme="light"] #update { box-shadow: inset 0 0 0 2px #000; }
 [data-theme="light"] #records { border-color: #000; }
 [data-theme="light"] :is(button, h2):focus-visible { outline-color: #000; }
 [data-theme="light"] :is(#buttons, .actions, .options, #sheet-foot) button:not(.danger), [data-theme="light"] #undo {

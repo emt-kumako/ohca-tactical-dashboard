@@ -22,7 +22,7 @@
     <h1><img src="assets/title.png" width="970" height="120" alt="OHCA 戰術儀表板"></h1>
     <button id="mute" type="button"></button>
   </div>
-  <div class="clock"><button id="theme" type="button"><svg viewBox="-52 -52 104 104" aria-hidden="true"><circle r="49" fill="#fff" stroke="#000" stroke-width="4"/><path d="M0-49A49 49 0 0 1 0 49A24.5 24.5 0 0 1 0 0A24.5 24.5 0 0 0 0-49Z"/><circle cy="-24.5" r="7.5"/><circle cy="24.5" r="7.5" fill="#fff"/></svg></button><span>現在時間</span><time id="clock"></time></div>
+  <div class="clock"><button id="theme" type="button"><svg viewBox="-52 -52 104 104" aria-hidden="true"><circle r="49" fill="#fff" stroke="#000" stroke-width="4"/><path d="M0-49A49 49 0 0 1 0 49A24.5 24.5 0 0 1 0 0A24.5 24.5 0 0 0 0-49Z"/><circle cy="-24.5" r="7.5"/><circle cy="24.5" r="7.5" fill="#fff"/></svg></button><button id="update" type="button" hidden>有新版，按此更新</button><span>現在時間</span><time id="clock"></time></div>
 </header>
 <main>
   <section id="controls" aria-label="處置按鈕">
@@ -40,6 +40,7 @@
       <button id="end" type="button"><i></i><span>長按結束案件</span></button>
     </div>
     <img class="logo" src="assets/logo.png" width="480" height="128" alt="打火 ZXB">
+    <p id="version"></p>
   </section>
 </main>
 <div id="sheet" hidden>
