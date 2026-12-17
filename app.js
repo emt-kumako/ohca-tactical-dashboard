@@ -14,36 +14,60 @@
 
   function commit(next) { state = next; store.set(state); render(); }
 
-  /* ---------- 聲音 ---------- */
-  let audio = null, soundEnd = 0;
-  function unlockAudio() {
-    try {
-      if (!audio) {
-        if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone 靜音撥桿開啟時仍可出聲
-        audio = new (window.AudioContext || window.webkitAudioContext)();
+  /* ---------- 聲音 ----------
+     手機瀏覽器會在閒置數分鐘後停掉音訊，所以案件進行中持續播放聽不見的聲音，
+     提醒時換成嗶聲、播完再換回來。同一個 audio 元素只要被觸碰啟用過，之後就能自動播放。 */
+  function makeWav(freq, count, len) {
+    const rate = 22050, gap = 0.13, total = Math.round(rate * (freq ? 0.05 + count * (len + gap) : 2));
+    const v = new DataView(new ArrayBuffer(44 + total * 2));
+    const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); str(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, total * 2, true);
+    for (let i = 0; i < total; i++) {
+      let x = i % 2; // 聽不見的最小振幅
+      if (freq) {
+        const t = i / rate - 0.05, n = Math.floor(t / (len + gap)), u = t - n * (len + gap);
+        const env = t < 0 || n >= count || u > len ? 0 : Math.min(1, u / 0.005, (len - u) / 0.01);
+        x = env * 24000 * Math.sign(Math.sin(2 * Math.PI * freq * u));
       }
-      if (audio.state !== 'running') audio.resume().catch(() => {});
-    } catch {}
-  }
-  function beep(freq, count, len) {
-    if (state.muted) return;
-    navigator.vibrate?.(Array(count).fill([200, 120]).flat());
-    if (!audio || audio.state !== 'running') return;
-    let t = Math.max(audio.currentTime + 0.02, soundEnd);
-    for (let i = 0; i < count; i++) {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'square'; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.35, t); g.gain.setValueAtTime(0.35, t + len - 0.02); g.gain.linearRampToValueAtTime(0, t + len);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
-      t += len + 0.13;
+      v.setInt16(44 + i * 2, x, true);
     }
-    soundEnd = t + 0.35;
+    return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
   }
-  function playAlert({ key, level }) {
-    if (key === 'rhythm') beep(620, 2, 0.28);
-    else if (level === 'warn') beep(1050, 1, 0.12);
-    else beep(1050, 3, 0.2);
+  const SOUND = {
+    idle: makeWav(0),
+    rhythm: makeWav(620, 2, 0.28),
+    warn: makeWav(1050, 1, 0.15),
+    due: makeWav(1050, 3, 0.22),
+  };
+  const BUZZ = { rhythm: 2, warn: 1, due: 3 };
+  const player = new Audio();
+  let queue = [], beeping = false, unlocked = false;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone 靜音模式仍可出聲
+
+  function start(name) {
+    beeping = name !== 'idle';
+    player.loop = !beeping;
+    player.src = SOUND[name];
+    return player.play().then(() => { unlocked = true; }).catch(e => {
+      if (e.name === 'AbortError') return; // 被下一個聲音取代
+      beeping = false; unlocked = false;
+      if (name !== 'idle') queue.unshift(name); // 沒響成功就保留，觸碰後補響
+    });
   }
+  const playNext = () => start(queue.shift() || 'idle');
+  player.addEventListener('ended', playNext);
+  // 需在觸碰時呼叫；已在播放就不動作
+  function unlockAudio() { if (!state.muted && player.paused) playNext(); }
+  function stopAudio() { queue = []; beeping = false; player.pause(); }
+  function playAlert(name) {
+    navigator.vibrate?.(Array(BUZZ[name]).fill([200, 120]).flat());
+    queue.push(name);
+    if (!beeping) playNext();
+  }
+  const alertSound = ({ key, level }) => key === 'rhythm' ? 'rhythm' : level;
 
   /* ---------- 螢幕常亮 ---------- */
   let wake = null, wakePending = false;
@@ -146,7 +170,7 @@
     $('buttons').append(el('button', { type: 'button', className: `${item.kind} ${item.key}${item.wide ? ' wide' : ''}`, onclick: () => press(item) }, item.name));
   }
 
-  $('mute').onclick = () => { state = { ...state, muted: !state.muted }; store.set(state); render(); if (!state.muted) { unlockAudio(); } };
+  $('mute').onclick = () => { state = { ...state, muted: !state.muted }; store.set(state); render(); if (state.muted) stopAudio(); else playAlert('warn'); }; // 開啟時響一聲，可確認音量
 
   /* ---------- 複製與結束 ---------- */
   async function copyText(text) {
@@ -204,8 +228,15 @@
     $('clock').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
     if (core.isExpired(state, now)) { closeSheet(); commit(core.newCase()); }
     const r = core.checkAlerts(state, now);
+    if (!state.events.length) { if (!beeping && !player.paused) stopAudio(); }
+    else if (unlocked && !state.muted && player.paused) playNext(); // 被來電等中斷後恢復
     // 聲音尚未啟用時先保留，等第一次觸碰後再響
-    if (r.fire.length && (state.muted || audio?.state === 'running')) { state = r.state; store.set(state); r.fire.forEach(playAlert); }
+    if (r.fire.length) {
+      if (state.muted || unlocked) {
+        state = r.state; store.set(state);
+        if (!state.muted) r.fire.forEach(a => playAlert(alertSound(a)));
+      } else notice('提醒時間到，點一下畫面啟用聲音', null, 3000);
+    }
     renderSummary(now);
   }
 

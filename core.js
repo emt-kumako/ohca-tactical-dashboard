@@ -7,6 +7,10 @@
 
     const newCase = () => ({ events: [], nextId: 1, q: null, muted: false, alerted: [] });
     const ofKey = (s, key) => s.events.filter(e => e.key === key);
+    // 共用倒數的藥物：任一種給藥都會重新起算
+    const isTimed = key => { const i = itemOf(key); return i?.kind === 'drug' && i.timed !== false; };
+    const timedDoses = s => s.events.filter(e => isTimed(e.key));
+    const qOf = s => s.q ?? config.drugTimer.default;
     const last = list => list[list.length - 1];
     const statusEvents = s => s.events.filter(e => itemOf(e.key)?.kind === 'status');
     const status = s => last(statusEvents(s))?.key === 'rosc' ? 'rosc' : 'ohca';
@@ -24,17 +28,17 @@
       return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
     };
 
-    // 某筆紀錄可選的步驟。第一筆有間隔設定的藥物會多一步 Q。
+    // 某筆紀錄可選的步驟。整個案件的第一支藥會多一步 Q。
     function stepsFor(s, ev) {
       const item = itemOf(ev.key);
       if (item.steps) return item.steps;
-      if (item.interval && ofKey(s, ev.key)[0]?.id === ev.id) {
-        return [{ field: 'q', title: item.interval.title,
-          options: item.interval.options.map(n => ({ value: n, label: 'Q' + n, hint: `每 ${n} 分鐘` })) }];
+      if (timedDoses(s)[0]?.id === ev.id) {
+        return [{ field: 'q', title: config.drugTimer.title,
+          options: config.drugTimer.options.map(n => ({ value: n, label: 'Q' + n, hint: `每 ${n} 分鐘` })) }];
       }
       return [];
     }
-    const valueOf = (s, ev, field) => field === 'q' ? s.q : ev.data[field];
+    const valueOf = (s, ev, field) => field === 'q' ? qOf(s) : ev.data[field];
 
     function record(s, key, now) {
       const item = itemOf(key);
@@ -45,7 +49,7 @@
       }
       const ev = { id: s.nextId, key, t: now, data: {} };
       const state = { ...s, nextId: s.nextId + 1, events: [...s.events, ev] };
-      if (item.interval && state.q == null) state.q = item.interval.default;
+      if (isTimed(key) && state.q == null) state.q = config.drugTimer.default;
       return { state, event: ev, steps: stepsFor(state, ev) };
     }
 
@@ -67,8 +71,7 @@
     function remove(s, id) {
       const ids = removalIds(s, id);
       const state = { ...s, events: s.events.filter(e => !ids.includes(e.id)) };
-      const timed = config.items.find(i => i.interval);
-      if (timed && !ofKey(state, timed.key).length) state.q = null;
+      if (!timedDoses(state).length) state.q = null;
       return state;
     }
 
@@ -80,11 +83,10 @@
       const rh = last(ofKey(s, 'rhythm'));
       const base = [re, rh].filter(Boolean).sort((a, b) => s.events.indexOf(a) - s.events.indexOf(b)).pop();
       if (base) out.rhythm = { due: base.t + config.rhythmMinutes * MIN, id: base.id };
-      const timed = config.items.find(i => i.interval);
-      const dose = timed && last(ofKey(s, timed.key));
+      const dose = last(timedDoses(s));
       if (dose && (!re || s.events.indexOf(dose) > s.events.indexOf(re))) {
-        const due = dose.t + s.q * MIN;
-        out[timed.key] = { due, warn: due - timed.interval.warnSeconds * 1000, id: dose.id + ':' + s.q };
+        const due = dose.t + qOf(s) * MIN;
+        out.drug = { due, warn: due - config.drugTimer.warnSeconds * 1000, id: dose.id + ':' + qOf(s) };
       }
       return out;
     }
@@ -115,7 +117,7 @@
       }
       if (item.kind === 'drug') {
         const dose = item.everyDose || item.doses?.[n - 1];
-        return `${item.abbr} #${n}` + (dose ? ' ' + dose : '') + (item.interval && n === 1 ? ` (Q${s.q})` : '');
+        return `${item.abbr} #${n}` + (dose ? ' ' + dose : '') + (timedDoses(s)[0]?.id === ev.id ? ` (Q${qOf(s)})` : '');
       }
       if (item.kind === 'airway') return `${item.abbr} ${dash(ev.data.size)} / Fix ${dash(ev.data.fix)}`;
       return item.abbr;
@@ -138,12 +140,10 @@
         if (item.kind === 'rhythm') {
           row('rhythm', item.abbr, list, e => dash(e.data.rhythm), { level: level(tm.rhythm, now) });
           row('shock', '電擊', list.filter(e => e.data.shock === true), e => hhmm(e.t));
-        } else if (item.interval) {
-          const t = tm[item.key];
-          row(item.key, item.abbr, list, e => {
-            if (t) return now >= t.due ? `已到時 (Q${s.q})` : `下一劑 ${mmss(t.due - now)}`;
-            return status(s) === 'rosc' ? hhmm(e.t) : '待重新給藥';
-          }, { level: level(t, now) });
+          const t = tm.drug;
+          rows.push({ key: 'drug', label: '下一劑', count: 0, ago: '', level: level(t, now),
+            detail: t ? (now >= t.due ? '已到時' : mmss(t.due - now)) + ` (Q${qOf(s)})`
+              : !timedDoses(s).length ? '–' : status(s) === 'rosc' ? 'ROSC 停止計時' : '待重新給藥' });
         } else if (item.kind === 'airway') {
           row(item.key, item.abbr, list, e => `${dash(e.data.size)} / Fix ${dash(e.data.fix)}`);
         } else row(item.key, item.abbr, list, e => hhmm(e.t));

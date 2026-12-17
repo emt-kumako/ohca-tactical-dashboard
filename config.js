@@ -7,6 +7,7 @@
  *   abbr  彙整表、時間軸的縮寫
  *   doses 依第 1、2、3… 次的預設劑量；everyDose 則是每次都相同
  *   show  true 顯示、false 隱藏
+ *   所有藥物共用一個倒數，每次給藥都重新起算；加上 timed: false 則該藥不影響倒數
  */
 (function (root) {
   const config = {
@@ -23,7 +24,6 @@
       },
       {
         key: 'epi', kind: 'drug', name: 'Epinephrine', abbr: 'Epi', show: true, everyDose: '1mg',
-        interval: { title: '給藥間隔', options: [3, 4, 5], default: 3, warnSeconds: 30 },
       },
       {
         key: 'endo', kind: 'airway', name: 'Endo', abbr: 'Endo', show: true,
@@ -39,6 +39,8 @@
       { key: 'rosc', kind: 'status', name: 'ROSC', abbr: 'ROSC', show: true },
       { key: 'rearrest', kind: 'status', name: 'Re-arrest (OHCA)', abbr: 'Re-arrest (OHCA)', show: true },
     ],
+    // 藥物共用倒數：第一支藥時選擇間隔（分鐘）
+    drugTimer: { title: '給藥間隔', options: [3, 4, 5], default: 3, warnSeconds: 30 },
     rhythmMinutes: 2,        // 心律分析提醒
     debounceMs: 1000,        // 同一按鈕防連按
     undoMs: 5000,            // 復原提示停留時間
