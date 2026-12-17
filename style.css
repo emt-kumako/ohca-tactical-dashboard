@@ -19,8 +19,8 @@ h1 img { width: 100%; max-width: 300px; height: auto; }
 /* 立體按鈕：--c 為主色，上緣亮邊、下緣厚度，按下時往下沉 */
 #buttons button, .actions button, .options button, #sheet-foot button:not(.danger), #undo {
   --edge: color-mix(in srgb, var(--c) 52%, #000); --depth: 5px;
-  background: linear-gradient(color-mix(in srgb, var(--c) 86%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 88%, #000));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 2px) 5px rgba(0,0,0,.55);
+  background: linear-gradient(color-mix(in srgb, var(--c) 66%, #fff), color-mix(in srgb, var(--c) 94%, #fff) 36%, var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 3px rgba(0,0,0,.18), 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 2px) 5px rgba(0,0,0,.55);
   transition: transform .06s, box-shadow .06s; }
 #buttons button:active, .actions button:active, .options button:active, #sheet-foot button:not(.danger):active, #undo:active,
 .compact .options button[aria-pressed="true"] {
