@@ -41,8 +41,10 @@
     rhythm: makeWav(620, 2, 0.28),
     warn: makeWav(1050, 1, 0.15),
     due: makeWav(1050, 3, 0.22),
+    count1: makeWav(820, 1, 0.4), // 藥物獨立倒數的第 1、2 次提示
+    count2: makeWav(820, 2, 0.4),
   };
-  const BUZZ = { rhythm: 2, warn: 1, due: 3 };
+  const BUZZ = { rhythm: 2, warn: 1, due: 3, count1: 1, count2: 2 };
   const player = new Audio();
   let queue = [], beeping = false, unlocked = false;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone 靜音模式仍可出聲
@@ -67,7 +69,7 @@
     queue.push(name);
     if (!beeping) playNext();
   }
-  const alertSound = ({ key, level }) => key === 'rhythm' ? 'rhythm' : level;
+  const alertSound = ({ key, level, stage }) => stage ? 'count' + Math.min(stage, 2) : key === 'rhythm' ? 'rhythm' : level;
 
   /* ---------- 螢幕常亮 ---------- */
   let wake = null, wakePending = false;

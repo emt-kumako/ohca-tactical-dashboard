@@ -92,6 +92,14 @@
     }
     const level = (tm, now) => !tm ? null : now >= tm.due ? 'due' : tm.warn && now >= tm.warn ? 'warn' : null;
 
+    // 藥物自己的倒數，不受共用倒數、ROSC、Re-arrest 影響。stage 為已到的提示次序，時間到回傳 null。
+    function countdown(s, item, now) {
+      const dose = item.countdown && last(ofKey(s, item.key));
+      const left = dose && dose.t + item.countdown.minutes * MIN - now;
+      if (!dose || left <= 0) return null;
+      return { left, stage: item.countdown.warnMinutes.filter(m => left <= m * MIN).length, id: dose.id };
+    }
+
     // 回傳這一刻該響的提醒，每個只會出現一次
     function checkAlerts(s, now) {
       const fire = [], keys = [];
@@ -102,6 +110,14 @@
         if (s.alerted.includes(k)) continue;
         keys.push(k);
         fire.push({ key, level: lv });
+      }
+      for (const item of config.items) {
+        const c = countdown(s, item, now);
+        if (!c?.stage) continue;
+        const k = `${item.key}:${c.stage}:${c.id}`;
+        if (s.alerted.includes(k)) continue;
+        keys.push(k);
+        fire.push({ key: item.key, level: 'warn', stage: c.stage });
       }
       return { state: keys.length ? { ...s, alerted: [...s.alerted, ...keys] } : s, fire };
     }
@@ -146,7 +162,10 @@
               : !timedDoses(s).length ? '–' : status(s) === 'rosc' ? 'ROSC 停止計時' : '待重新給藥' });
         } else if (item.kind === 'airway') {
           row(item.key, item.abbr, list, e => `${dash(e.data.size)} / Fix ${dash(e.data.fix)}`);
-        } else row(item.key, item.abbr, list, e => hhmm(e.t));
+        } else {
+          const c = countdown(s, item, now);
+          row(item.key, item.abbr, list, e => c ? `剩 ${mmss(c.left)}` : hhmm(e.t), { level: c?.stage ? 'warn' : null });
+        }
       }
       return rows;
     }
