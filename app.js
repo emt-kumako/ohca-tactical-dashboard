@@ -160,6 +160,27 @@
       el('button', { type: 'button', onclick: closeSheet }, '完成')]);
   }
 
+  /* ---------- 重新開啟：接續或新案件 ----------
+     只在頁面載入時詢問。選擇前紀錄保留、倒數照常；確認清除後才刪除。 */
+  let resumeAgo = null;
+  function lastRecordInfo() {
+    const r = core.lastRecord(state, Date.now());
+    resumeAgo = el('strong', {}, r.ago);
+    return el('div', { className: 'last-record' }, el('span', {}, '最後一筆'), resumeAgo, el('p', {}, `${r.time} ${r.text}`));
+  }
+  function askResume() {
+    openSheet('有未結束的紀錄', false, [lastRecordInfo(), el('div', { className: 'options' },
+      el('button', { type: 'button', className: 'resume', onclick: () => { resumeAgo = null; closeSheet(); notice('已接續紀錄', null, 3000); } }, '接續'),
+      el('button', { type: 'button', onclick: confirmNewCase }, '新案件'))], []);
+  }
+  function confirmNewCase() {
+    openSheet('清除上一案，開始新案件？', false, [lastRecordInfo(), el('p', { className: 'warn-text' }, `上一案共 ${state.events.length} 筆紀錄會全部清除，無法復原。`)], [
+      el('button', { type: 'button', className: 'danger', onclick: () => {
+        resumeAgo = null; closeSheet(); stopAudio(); commit(core.newCase()); notice('已清除上一案，可開始記錄', null, 3000);
+      } }, '清除並開始'),
+      el('button', { type: 'button', onclick: askResume }, '返回')]);
+  }
+
   /* ---------- 按鈕 ---------- */
   function press(item) {
     const r = core.record(state, item.key, Date.now());
@@ -243,24 +264,25 @@
   function tick() {
     const now = Date.now(), d = new Date(now);
     $('clock').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
-    if (core.isExpired(state, now)) { closeSheet(); commit(core.newCase()); }
+    if (core.isExpired(state, now)) { resumeAgo = null; closeSheet(); commit(core.newCase()); }
     const r = core.checkAlerts(state, now);
     if (!state.events.length) { if (!beeping && !player.paused) stopAudio(); }
     else if (unlocked && !state.muted && player.paused) playNext(); // 被來電等中斷後恢復
-    // 聲音尚未啟用時先保留，等第一次觸碰後再響
-    if (r.fire.length) {
+    // 尚未選擇接續或聲音尚未啟用時先保留，之後再響
+    if (r.fire.length && !resumeAgo) {
       if (state.muted || unlocked) {
         state = r.state; store.set(state);
         if (!state.muted) r.fire.forEach(a => playAlert(alertSound(a)));
       } else notice('提醒時間到，點一下畫面啟用聲音', null, 3000);
     }
     renderSummary(now);
+    if (resumeAgo) resumeAgo.textContent = core.lastRecord(state, now).ago;
   }
 
   document.addEventListener('click', () => { unlockAudio(); keepAwake(); }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); tick(); } });
 
+  if (state.events.length) askResume();
   render(); tick(); setInterval(tick, 1000); keepAwake();
-  if (state.events.length) notice('已接續紀錄，點一下畫面啟用聲音', null, 8000);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

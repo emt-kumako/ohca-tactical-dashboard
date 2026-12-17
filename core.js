@@ -172,6 +172,12 @@
 
     const timeline = s => s.events.map(e => ({ id: e.id, key: e.key, time: hhmm(e.t), text: describe(s, e) })).reverse();
 
+    // 最後記錄的一筆，供重新開啟時判斷是否同一案；沒有紀錄回傳 null
+    function lastRecord(s, now) {
+      const e = last(s.events);
+      return e ? { time: hhmm(e.t), text: describe(s, e), ago: ago(e.t, now) } : null;
+    }
+
     function toText(s) {
       const lines = timeline(s).reverse().map(r => `${r.time} ${r.text}`);
       const totals = [];
@@ -195,7 +201,7 @@
     }
 
     return { newCase, record, setOption, remove, removalIds, stepsFor, valueOf, status, checkAlerts,
-      summary, timeline, describe, toText, isExpired, restore, visible };
+      summary, timeline, lastRecord, describe, toText, isExpired, restore, visible };
   }
   if (typeof module !== 'undefined') module.exports = createCore; else root.createCore = createCore;
 })(this);
