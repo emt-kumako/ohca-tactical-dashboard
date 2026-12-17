@@ -17,17 +17,18 @@ h1 img { width: 100%; max-width: 300px; height: auto; }
 #mute { flex: none; width: 48px; height: 44px; margin: -3px -6px -3px 0; padding: 0; background: none; font-size: 25px; line-height: 1; }
 #mute[aria-pressed="true"] { background: var(--warn); }
 /* 立體按鈕：--c 為主色，上緣亮邊、下緣厚度，按下時往下沉 */
-#buttons button, .actions button, .options button, #sheet-foot button:not(.danger), #undo {
+#buttons button, .actions button, .options button, #sheet-foot button:not(.danger), #undo, #theme {
   --edge: color-mix(in srgb, var(--c) 52%, #000); --depth: 5px;
   background: linear-gradient(color-mix(in srgb, var(--c) 66%, #fff), color-mix(in srgb, var(--c) 94%, #fff) 36%, var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 3px rgba(0,0,0,.18), 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 2px) 5px rgba(0,0,0,.55);
   transition: transform .06s, box-shadow .06s; }
-#buttons button:active, .actions button:active, .options button:active, #sheet-foot button:not(.danger):active, #undo:active,
+#buttons button:active, .actions button:active, .options button:active, #sheet-foot button:not(.danger):active, #undo:active, #theme:active,
 .compact .options button[aria-pressed="true"] {
   transform: translateY(calc(var(--depth) - 1px));
   box-shadow: inset 0 2px 5px rgba(0,0,0,.4), 0 1px 0 var(--edge); }
-.actions button, .compact .options button, #sheet-foot button:not(.danger), #undo { --depth: 3px; }
-.clock { display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; color: var(--dim); font-size: 14px; }
+.actions button, .compact .options button, #sheet-foot button:not(.danger), #undo, #theme { --depth: 3px; }
+.clock { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--dim); font-size: 14px; }
+#theme { margin: 3px auto 3px 0; height: 36px; padding: 0 12px; --c: #46566a; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .clock time { color: var(--text); font-size: 30px; font-weight: 700; line-height: 1.15; }
 
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -96,3 +97,30 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .panel { max-width: 620px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none !important; } }
+
+/* 白底高對比：文字與底色對比至少 7:1 */
+:root[data-theme="light"] { color-scheme: light; --bg:#fff; --head:#fff; --line:#6b6b6b; --text:#000; --dim:#222; --warn:#ffd000; --due:#b00000; }
+[data-theme="light"] header { border-bottom: 2px solid #000; }
+[data-theme="light"] #records { border-color: #000; }
+[data-theme="light"] :is(button, h2):focus-visible { outline-color: #000; }
+[data-theme="light"] :is(#buttons, .actions, .options, #sheet-foot) button:not(.danger), [data-theme="light"] :is(#undo, #theme) {
+  color: var(--ink, #fff); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 2px) 4px rgba(0,0,0,.35);
+  background: linear-gradient(color-mix(in srgb, var(--c) 80%, #fff), var(--c) 34%, color-mix(in srgb, var(--c) 78%, #000)); }
+[data-theme="light"] :is(#buttons, .actions, .options, #sheet-foot) button:not(.danger):active, [data-theme="light"] :is(#undo, #theme):active,
+[data-theme="light"] #sheet .compact .options button[aria-pressed="true"] { box-shadow: inset 0 2px 5px rgba(0,0,0,.4), 0 1px 0 var(--edge); }
+/* 各按鈕只設定主色 --c 與字色 --ink */
+[data-theme="light"] #buttons button { --c: #123f86; }
+[data-theme="light"] #buttons .rhythm { --c: #ffc400; --ink: #000; }
+[data-theme="light"] #buttons .airway, [data-theme="light"] #buttons .simple { --c: #00524c; }
+[data-theme="light"] #buttons .rosc { --c: #0a5023; }
+[data-theme="light"] #buttons .rearrest { --c: #a30d0d; }
+[data-theme="light"] .actions button, [data-theme="light"] .options button, [data-theme="light"] #sheet-foot button,
+[data-theme="light"] #undo, [data-theme="light"] #theme { --c: #26323e; }
+[data-theme="light"] #sheet-body:not(.compact) .options button[data-tone="shock"] { --c: #a30d0d; }
+[data-theme="light"] .compact .options button { --c: #e3e8ec; --ink: #000; }
+[data-theme="light"] .compact .options button[aria-pressed="true"] { --c: #123f86; --ink: #fff; }
+[data-theme="light"] #summary tr:is(.warn, .due) > * { border-block: 2px solid #000; }
+[data-theme="light"] .panel { background: #fff; border-top: 3px solid #000; }
+[data-theme="light"] #sheet-foot .danger { box-shadow: inset 0 0 0 2px #a30d0d; color: #a30d0d; }
+[data-theme="light"] .warn-text { color: #a30d0d; font-weight: 600; }
+[data-theme="light"] .logo { box-sizing: content-box; padding: 5px 10px; border-radius: 8px; background: #111; filter: none; }

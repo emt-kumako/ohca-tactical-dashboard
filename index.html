@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
 <link rel="apple-touch-icon" href="assets/app-180.png">
 <link rel="stylesheet" href="style.css">
+<script>try { if (localStorage.getItem('ohca-tactical-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
 </head>
 <body>
 <header id="header">
@@ -21,7 +22,7 @@
     <h1><img src="assets/title.png" width="970" height="120" alt="OHCA 戰術儀表板"></h1>
     <button id="mute" type="button"></button>
   </div>
-  <div class="clock"><span>現在時間</span><time id="clock"></time></div>
+  <div class="clock"><button id="theme" type="button"></button><span>現在時間</span><time id="clock"></time></div>
 </header>
 <main>
   <section id="controls" aria-label="處置按鈕">

@@ -174,6 +174,22 @@
 
   $('mute').onclick = () => { state = { ...state, muted: !state.muted }; store.set(state); render(); if (state.muted) stopAudio(); else playAlert('warn'); }; // 開啟時響一聲，可確認音量
 
+  /* ---------- 深色／白底高對比 ----------
+     偏好存在手機，結束案件不會重設。 */
+  function showTheme() {
+    const light = document.documentElement.dataset.theme === 'light';
+    $('theme').textContent = light ? '🌙 深色' : '☀️ 高對比';
+    $('theme').setAttribute('aria-label', light ? '切換為深色畫面' : '切換為白底高對比畫面');
+    document.querySelector('meta[name="theme-color"]').content = light ? '#ffffff' : '#2b3642';
+  }
+  $('theme').onclick = () => {
+    const root = document.documentElement, light = root.dataset.theme !== 'light';
+    if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    try { localStorage.setItem('ohca-tactical-theme', light ? 'light' : 'dark'); } catch {}
+    showTheme();
+  };
+  showTheme();
+
   /* ---------- 複製與結束 ---------- */
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch {}
